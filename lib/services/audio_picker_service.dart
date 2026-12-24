@@ -48,11 +48,7 @@ class AudioPickerService {
       final title = rawName.trim().isEmpty ? 'Audio sin título' : rawName;
 
       candidates.add(
-        PickedAudioCandidate(
-          title: title,
-          filePath: path,
-          createdAtMs: now,
-        ),
+        PickedAudioCandidate(title: title, filePath: path, createdAtMs: now),
       );
     }
 

@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../models/audio_track.dart';
+import 'cover_image.dart';
 
 class TrackTile extends StatelessWidget {
   final AudioTrack track;
@@ -40,27 +39,16 @@ class TrackTile extends StatelessWidget {
       isCurrent ? Icons.graphic_eq : Icons.music_note,
       color: isCurrent ? Colors.indigo : null,
     );
-    final cover = track.coverPath;
-    if (cover == null) return icon;
-
-    final image = Image.file(
-      File(cover),
-      fit: BoxFit.cover,
-      // Decoding covers at full size would exhaust memory on long lists.
-      cacheWidth: (48 * MediaQuery.devicePixelRatioOf(context)).round(),
-      errorBuilder: (_, _, _) => icon,
-    );
-    if (!isCurrent) return image;
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        image,
-        const ColoredBox(
-          color: Colors.black45,
-          child: Icon(Icons.graphic_eq, color: Colors.white),
-        ),
-      ],
+    return CoverImage(
+      path: track.coverPath,
+      size: 48,
+      placeholder: icon,
+      overlay: isCurrent
+          ? const ColoredBox(
+              color: Colors.black45,
+              child: Icon(Icons.graphic_eq, color: Colors.white),
+            )
+          : null,
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../models/audio_track.dart';
 import '../services/audio_player_service.dart';
 
 class PlayerBar extends StatelessWidget {
@@ -20,9 +21,9 @@ class PlayerBar extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: ValueListenableBuilder<int?>(
-                  valueListenable: audioService.currentIndex,
-                  builder: (context, _, _) => _nowPlaying(context),
+                child: ValueListenableBuilder<AudioTrack?>(
+                  valueListenable: audioService.track,
+                  builder: (context, track, _) => _nowPlaying(context, track),
                 ),
               ),
               IconButton(
@@ -53,8 +54,7 @@ class PlayerBar extends StatelessWidget {
     );
   }
 
-  Widget _nowPlaying(BuildContext context) {
-    final track = audioService.currentTrack;
+  Widget _nowPlaying(BuildContext context, AudioTrack? track) {
     final artist = track?.artist;
 
     return Column(

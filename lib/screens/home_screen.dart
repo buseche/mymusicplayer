@@ -3,27 +3,35 @@ import '../models/audio_track.dart';
 import '../services/audio_player_service.dart';
 import '../services/audio_picker_service.dart';
 import '../services/library_service.dart';
+import '../widgets/artists_tab.dart';
 import '../widgets/player_bar.dart';
 import '../widgets/progress_banner.dart';
-import '../widgets/track_tile.dart';
+import '../widgets/songs_tab.dart';
 
 class HomeScreen extends StatefulWidget {
   final AudioPlayerService audioService;
   final LibraryService? library;
+  final AudioPickerService? picker;
 
-  const HomeScreen({super.key, required this.audioService, this.library});
+  const HomeScreen({
+    super.key,
+    required this.audioService,
+    this.library,
+    this.picker,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final List<AudioTrack> _tracks = [];
-  final AudioPickerService _pickerService = AudioPickerService();
+  final ValueNotifier<List<AudioTrack>> _tracks = ValueNotifier(const []);
+  late final AudioPickerService _pickerService =
+      widget.picker ?? AudioPickerService();
   late final LibraryService _library = widget.library ?? LibraryService();
 
   // Upgrading moves files, so playback and import wait until it finishes.
-  bool _upgrading = true;
+  final ValueNotifier<bool> _upgrading = ValueNotifier(true);
   bool _importing = false;
   ProgressBanner? _progress;
 
@@ -31,6 +39,13 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _startUp();
+  }
+
+  @override
+  void dispose() {
+    _tracks.dispose();
+    _upgrading.dispose();
+    super.dispose();
   }
 
   Future<void> _startUp() async {
@@ -45,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     if (!mounted) return;
     setState(() {
-      _upgrading = false;
+      _upgrading.value = false;
       _progress = null;
     });
     await _refreshTracks();
@@ -55,12 +70,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final tracks = await _library.getTracks();
     if (!mounted) return;
 
-    setState(() {
-      _tracks
-        ..clear()
-        ..addAll(tracks);
-    });
-    if (updatePlaylist) widget.audioService.setPlaylist(_tracks);
+    // La cola primero: la pagina de artista se redibuja al cambiar la lista.
+    if (updatePlaylist) widget.audioService.setPlaylist(tracks);
+    _tracks.value = List.unmodifiable(tracks);
   }
 
   void _showProgress(String label, [int? done, int? total]) {
@@ -113,44 +125,50 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('MyMusicPlayer'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add),
-            tooltip: 'Importar audio',
-            onPressed: _upgrading || _importing ? null : _importAudioFiles,
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('MyMusicPlayer'),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.add),
+              tooltip: 'Importar audio',
+              onPressed: _upgrading.value || _importing
+                  ? null
+                  : _importAudioFiles,
+            ),
+          ],
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Canciones'),
+              Tab(text: 'Artistas'),
+            ],
           ),
-        ],
+        ),
+        body: Column(
+          children: [
+            ?_progress,
+            Expanded(
+              child: TabBarView(
+                children: [
+                  SongsTab(
+                    audioService: widget.audioService,
+                    tracks: _tracks,
+                    upgrading: _upgrading,
+                  ),
+                  ArtistsTab(
+                    audioService: widget.audioService,
+                    tracks: _tracks,
+                    upgrading: _upgrading,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        bottomNavigationBar: PlayerBar(audioService: widget.audioService),
       ),
-      body: Column(
-        children: [
-          ?_progress,
-          Expanded(child: _buildList()),
-        ],
-      ),
-      bottomNavigationBar: PlayerBar(audioService: widget.audioService),
-    );
-  }
-
-  Widget _buildList() {
-    if (_tracks.isEmpty) {
-      return const Center(child: Text('No hay audios indexados aún.'));
-    }
-
-    return ValueListenableBuilder<int?>(
-      valueListenable: widget.audioService.currentIndex,
-      builder: (context, activeIndex, _) {
-        return ListView.builder(
-          itemCount: _tracks.length,
-          itemBuilder: (context, index) => TrackTile(
-            track: _tracks[index],
-            isCurrent: index == activeIndex,
-            onTap: _upgrading ? null : () => widget.audioService.playAt(index),
-          ),
-        );
-      },
     );
   }
 }

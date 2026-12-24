@@ -12,6 +12,11 @@ int? remapIndex(List<AudioTrack> before, int? index, List<AudioTrack> after) {
   return found < 0 ? null : found;
 }
 
+/// Picks and orders the tracks of a queue out of the whole library.
+typedef QueueSelector = List<AudioTrack> Function(List<AudioTrack> library);
+
+List<AudioTrack> wholeLibrary(List<AudioTrack> library) => library;
+
 class AudioPlayerService {
   AudioPlayerService({AudioPlayer? player})
     : _player = player ?? AudioPlayer() {
@@ -26,6 +31,8 @@ class AudioPlayerService {
 
   final AudioPlayer _player;
 
+  List<AudioTrack> _library = [];
+  QueueSelector _queueSelector = wholeLibrary;
   List<AudioTrack> _playlist = [];
   final ValueNotifier<int?> currentIndex = ValueNotifier<int?>(null);
   final ValueNotifier<AudioTrack?> track = ValueNotifier<AudioTrack?>(null);
@@ -49,10 +56,29 @@ class AudioPlayerService {
     return _playlist[idx];
   }
 
+  /// Replaces the library; the queue is rebuilt the same way it was chosen.
   void setPlaylist(List<AudioTrack> tracks) {
-    final index = remapIndex(_playlist, currentIndex.value, tracks);
-    _playlist = List.unmodifiable(tracks);
+    _library = List.unmodifiable(tracks);
+    final queue = List<AudioTrack>.unmodifiable(_queueSelector(_library));
+    final index = remapIndex(_playlist, currentIndex.value, queue);
+    _playlist = queue;
     _select(index);
+  }
+
+  /// Makes what [select] returns the queue and plays its track at [index].
+  Future<void> playQueue(
+    int index, {
+    QueueSelector select = wholeLibrary,
+  }) async {
+    final queue = List<AudioTrack>.unmodifiable(select(_library));
+    if (index < 0 || index >= queue.length) return;
+
+    _queueSelector = select;
+    _playlist = queue;
+    // Antes de cargar: con el indice viejo sobre la cola nueva la notificacion
+    // podria quedarse sin pista y cerrar el servicio.
+    _select(index);
+    await playAt(index);
   }
 
   Future<void> playAt(int index) => _load(index, step: 1);

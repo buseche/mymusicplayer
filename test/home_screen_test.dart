@@ -12,6 +12,9 @@ class _FakeAudioService extends Fake implements AudioPlayerService {
   final ValueNotifier<int?> currentIndex = ValueNotifier<int?>(null);
 
   @override
+  final ValueNotifier<AudioTrack?> track = ValueNotifier<AudioTrack?>(null);
+
+  @override
   Stream<PlayerState> get playerStateStream => const Stream.empty();
 
   @override

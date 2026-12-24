@@ -11,6 +11,8 @@ import 'package:mymusicplayer/services/library_service.dart';
 class _FakeAudioService extends Fake implements AudioPlayerService {
   @override
   final ValueNotifier<int?> currentIndex = ValueNotifier<int?>(null);
+  @override
+  final ValueNotifier<AudioTrack?> track = ValueNotifier<AudioTrack?>(null);
   List<AudioTrack> playlist = [];
   final played = <int>[];
 
@@ -25,9 +27,13 @@ class _FakeAudioService extends Fake implements AudioPlayerService {
   void setPlaylist(List<AudioTrack> tracks) => playlist = [...tracks];
 
   @override
-  Future<void> playAt(int index) async {
+  Future<void> playQueue(
+    int index, {
+    QueueSelector select = wholeLibrary,
+  }) async {
     played.add(index);
     currentIndex.value = index;
+    track.value = select(playlist)[index];
   }
 }
 
