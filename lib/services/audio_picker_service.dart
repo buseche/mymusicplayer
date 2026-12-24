@@ -24,10 +24,17 @@ class AudioPickerService {
     'opus',
   ];
 
-  Future<List<PickedAudioCandidate>> pickAudioFiles() async {
+  /// [onPreparing] fires while the picker copies the selection, which takes a
+  /// while for large batches.
+  Future<List<PickedAudioCandidate>> pickAudioFiles({
+    void Function()? onPreparing,
+  }) async {
     final files = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: _audioExtensions,
+      onFileLoading: (status) {
+        if (status == FilePickerStatus.picking) onPreparing?.call();
+      },
     );
 
     final now = DateTime.now().millisecondsSinceEpoch;

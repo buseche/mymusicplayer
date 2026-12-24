@@ -2,6 +2,14 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import '../models/audio_track.dart';
 
+/// Position in [after] of the track at [index] of [before], since new imports
+/// shift the list under the one being played.
+int? remapIndex(List<AudioTrack> before, int? index, List<AudioTrack> after) {
+  if (index == null || index < 0 || index >= before.length) return null;
+  final found = after.indexWhere((track) => track.id == before[index].id);
+  return found < 0 ? null : found;
+}
+
 class AudioPlayerService{
   final AudioPlayer _player = AudioPlayer();
 
@@ -19,10 +27,9 @@ class AudioPlayerService{
   }
 
   void setPlaylist(List<AudioTrack> tracks) {
+    final index = remapIndex(_playlist, currentIndex.value, tracks);
     _playlist = List.unmodifiable(tracks);
-    if (_playlist.isEmpty) {
-      currentIndex.value = null;
-    }
+    currentIndex.value = index;
   }
 
   Future<void> playAt(int index) async {
