@@ -11,7 +11,14 @@ int? remapIndex(List<AudioTrack> before, int? index, List<AudioTrack> after) {
 }
 
 class AudioPlayerService{
-  final AudioPlayer _player = AudioPlayer();
+  AudioPlayerService({AudioPlayer? player}) : _player = player ?? AudioPlayer() {
+    // La cola vive en este servicio, asi que el reproductor no avanza solo.
+    _player.processingStateStream
+        .where((state) => state == ProcessingState.completed)
+        .listen((_) => next());
+  }
+
+  final AudioPlayer _player;
 
   List<AudioTrack> _playlist = [];
   final ValueNotifier<int?> currentIndex = ValueNotifier<int?>(null);
