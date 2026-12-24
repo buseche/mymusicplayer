@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'info_screen.dart';
 import '../models/audio_folder.dart';
 import '../models/audio_track.dart';
 import '../models/picked_audio.dart';
@@ -209,6 +210,13 @@ class _HomeScreenState extends State<HomeScreen> {
         appBar: AppBar(
           title: const Text('MyMusicPlayer'),
           actions: [
+            IconButton(
+              icon: const Icon(Icons.info_outline),
+              tooltip: 'Información',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const InfoScreen()),
+              ),
+            ),
             IconButton(
               icon: const Icon(Icons.search),
               tooltip: 'Buscar',
