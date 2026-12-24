@@ -63,6 +63,8 @@ class PlayerBar extends StatelessWidget {
     final onTop = ModalRoute.of(context)?.isCurrent ?? true;
     if (!onTop || audioService.track.value == null) return;
 
+    // Sin esto el teclado de la busqueda quedaria sobre el reproductor.
+    FocusManager.instance.primaryFocus?.unfocus();
     Navigator.of(context).push(NowPlayingRoute(audioService));
   }
 

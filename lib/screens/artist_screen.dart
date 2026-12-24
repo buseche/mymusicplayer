@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/artist_catalog.dart';
 import '../models/audio_track.dart';
+import '../models/sort_key.dart';
 import '../services/audio_player_service.dart';
 import '../services/tag_editor.dart';
 import '../widgets/album_menu.dart';
@@ -16,6 +17,9 @@ class ArtistScreen extends StatefulWidget {
   final ValueNotifier<bool> upgrading;
   final TagEditor tagEditor;
 
+  /// Album to show first instead of the top of the page.
+  final String? initialAlbum;
+
   const ArtistScreen({
     super.key,
     required this.artistKey,
@@ -23,6 +27,7 @@ class ArtistScreen extends StatefulWidget {
     required this.tracks,
     required this.upgrading,
     required this.tagEditor,
+    this.initialAlbum,
   });
 
   @override
@@ -32,6 +37,20 @@ class ArtistScreen extends StatefulWidget {
 class _ArtistScreenState extends State<ArtistScreen> {
   late String _key = widget.artistKey;
   Set<int> _shown = const {};
+  final _initialHeader = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialAlbum != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showInitialAlbum());
+    }
+  }
+
+  void _showInitialAlbum() {
+    final header = _initialHeader.currentContext;
+    if (header != null) Scrollable.ensureVisible(header);
+  }
 
   AudioPlayerService get audioService => widget.audioService;
   ValueNotifier<List<AudioTrack>> get tracks => widget.tracks;
@@ -62,10 +81,8 @@ class _ArtistScreenState extends State<ArtistScreen> {
 
         return Scaffold(
           appBar: AppBar(title: Text(artist?.name ?? '')),
-          body: ListView.builder(
-            itemCount: rows.length,
-            itemBuilder: (context, index) => rows[index],
-          ),
+          // Sin carga diferida: para desplazarse a un album debe estar montado.
+          body: SingleChildScrollView(child: Column(children: rows)),
           bottomNavigationBar: PlayerBar(audioService: audioService),
         );
       },
@@ -92,8 +109,14 @@ class _ArtistScreenState extends State<ArtistScreen> {
   ) {
     final textTheme = Theme.of(context).textTheme;
     final year = album.year;
+    final wanted = widget.initialAlbum;
+    final isInitial =
+        wanted != null &&
+        album.isNamed &&
+        sortKey(album.name) == sortKey(wanted);
 
     return Padding(
+      key: isInitial ? _initialHeader : null,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Row(
         children: [

@@ -5,6 +5,8 @@ import '../models/audio_track.dart';
 import '../screens/artist_screen.dart';
 import '../services/audio_player_service.dart';
 import '../services/tag_editor.dart';
+import 'artist_tile.dart';
+import 'section_header.dart';
 
 /// Alphabetical index of artists.
 class ArtistsTab extends StatelessWidget {
@@ -48,43 +50,11 @@ class ArtistsTab extends StatelessWidget {
         rows.add(const Divider());
       } else if (artist.section != section) {
         section = artist.section;
-        rows.add(_header(context, section!));
+        rows.add(SectionHeader(section!));
       }
-      rows.add(
-        ListTile(
-          title: Text(
-            artist.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          subtitle: Text(_counts(artist)),
-          onTap: () => _open(context, artist),
-        ),
-      );
+      rows.add(ArtistTile(artist: artist, onTap: () => _open(context, artist)));
     }
     return rows;
-  }
-
-  Widget _header(BuildContext context, String letter) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Text(
-        letter,
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.primary,
-        ),
-      ),
-    );
-  }
-
-  String _counts(ArtistEntry artist) {
-    final albums = artist.namedAlbumCount;
-    final songs = artist.songCount;
-    return [
-      if (albums > 0) '$albums ${albums == 1 ? 'álbum' : 'álbumes'}',
-      '$songs ${songs == 1 ? 'canción' : 'canciones'}',
-    ].join(' · ');
   }
 
   void _open(BuildContext context, ArtistEntry artist) {

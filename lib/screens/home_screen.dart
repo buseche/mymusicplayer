@@ -9,6 +9,7 @@ import '../widgets/artists_tab.dart';
 import '../widgets/player_bar.dart';
 import '../widgets/progress_banner.dart';
 import '../widgets/songs_tab.dart';
+import 'search_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final AudioPlayerService audioService;
@@ -133,6 +134,19 @@ class _HomeScreenState extends State<HomeScreen> {
     return parts.join(' ');
   }
 
+  void _openSearch() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SearchScreen(
+          audioService: widget.audioService,
+          tracks: _tracks,
+          upgrading: _upgrading,
+          tagEditor: _tagEditor,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -141,6 +155,11 @@ class _HomeScreenState extends State<HomeScreen> {
         appBar: AppBar(
           title: const Text('MyMusicPlayer'),
           actions: [
+            IconButton(
+              icon: const Icon(Icons.search),
+              tooltip: 'Buscar',
+              onPressed: _openSearch,
+            ),
             IconButton(
               icon: const Icon(Icons.add),
               tooltip: 'Importar audio',
