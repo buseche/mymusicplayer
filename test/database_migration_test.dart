@@ -28,7 +28,7 @@ void main() {
     expect(await helper.pendingTracks(), hasLength(2));
   });
 
-  test('creates the v2 schema on a fresh install', () async {
+  test('creates the tag columns on a fresh install', () async {
     final helper = DatabaseHelper(
       path: '${dir.path}/music.db',
       factory: databaseFactoryFfi,
@@ -48,6 +48,8 @@ void main() {
         'track_number',
         'cover_path',
         'content_hash',
+        'disc_number',
+        'source_title',
       ]),
     );
   });

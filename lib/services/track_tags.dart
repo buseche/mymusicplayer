@@ -3,12 +3,15 @@ import 'dart:typed_data';
 
 import 'package:audio_metadata_reader/audio_metadata_reader.dart';
 
+import '../models/tag_cleanup.dart';
+
 class TrackTags {
   final String? title;
   final String? artist;
   final String? album;
   final int? year;
   final int? trackNumber;
+  final int? discNumber;
   final int durationMs;
   final Uint8List? coverBytes;
   final String? coverMimeType;
@@ -19,6 +22,7 @@ class TrackTags {
     this.album,
     this.year,
     this.trackNumber,
+    this.discNumber,
     this.durationMs = 0,
     this.coverBytes,
     this.coverMimeType,
@@ -33,11 +37,12 @@ TrackTags readTrackTags(File file) {
     final year = metadata.year?.year ?? 0;
 
     return TrackTags(
-      title: _clean(metadata.title),
-      artist: _clean(_trackArtist(file) ?? metadata.artist),
-      album: _clean(metadata.album),
+      title: cleanTag(metadata.title),
+      artist: cleanArtist(_trackArtist(file) ?? metadata.artist),
+      album: cleanTag(metadata.album),
       year: year > 0 ? year : null,
       trackNumber: metadata.trackNumber,
+      discNumber: metadata.discNumber,
       durationMs: metadata.duration?.inMilliseconds ?? 0,
       coverBytes: cover?.bytes,
       coverMimeType: cover?.mimetype,
@@ -52,7 +57,7 @@ TrackTags readTrackTags(File file) {
 String? _trackArtist(File file) {
   try {
     final tags = readAllMetadata(file, getImage: false);
-    return tags is Mp3Metadata ? _clean(tags.leadPerformer) : null;
+    return tags is Mp3Metadata ? cleanTag(tags.leadPerformer) : null;
   } catch (_) {
     return null;
   }
@@ -64,9 +69,4 @@ Picture? _frontCover(List<Picture> pictures) {
           .where((p) => p.pictureType == PictureType.coverFront)
           .firstOrNull ??
       usable.firstOrNull;
-}
-
-String? _clean(String? value) {
-  final text = value?.replaceAll('\u0000', '').trim();
-  return text == null || text.isEmpty ? null : text;
 }

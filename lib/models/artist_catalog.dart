@@ -10,7 +10,7 @@ class AlbumEntry {
   final int? year;
   final String? coverPath;
 
-  /// Ordered by track number, then title.
+  /// Ordered by disc, track number, then title.
   final List<AudioTrack> tracks;
 
   const AlbumEntry({
@@ -66,12 +66,20 @@ List<ArtistEntry> buildArtistCatalog(List<AudioTrack> library) {
   return artists..sort(_compareArtists);
 }
 
-/// Queue of one artist, taken from the whole library.
-List<AudioTrack> tracksOfArtist(List<AudioTrack> library, String key) =>
-    buildArtistCatalog(
-      library,
-    ).where((artist) => artist.key == key).firstOrNull?.tracks ??
-    const [];
+/// Queue of one artist, taken from the whole library. The tracks in [keeping]
+/// stay even if a tag correction moved them to another artist.
+List<AudioTrack> tracksOfArtist(
+  List<AudioTrack> library,
+  String key, {
+  Set<int> keeping = const {},
+}) => [
+  for (final artist in buildArtistCatalog([
+    for (final track in library)
+      if (keeping.contains(track.id) || sortKey(track.artist ?? '') == key)
+        track,
+  ]))
+    ...artist.tracks,
+];
 
 Map<String, List<AudioTrack>> _groupByArtist(List<AudioTrack> tracks) {
   final groups = <String, List<AudioTrack>>{};
@@ -141,6 +149,9 @@ int _compareAlbums(AlbumEntry a, AlbumEntry b) {
 }
 
 int _compareSongs(AudioTrack a, AudioTrack b) {
+  // Sin etiqueta de disco se asume el primero.
+  final byDisc = (a.discNumber ?? 1).compareTo(b.discNumber ?? 1);
+  if (byDisc != 0) return byDisc;
   final byNumber = _missingLast(a.trackNumber, b.trackNumber);
   if (byNumber != 0) return byNumber;
   final byTitle = sortKey(a.title).compareTo(sortKey(b.title));

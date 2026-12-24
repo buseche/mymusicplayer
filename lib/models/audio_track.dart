@@ -7,6 +7,7 @@ class AudioTrack {
   final String? album;
   final int? year;
   final int? trackNumber;
+  final int? discNumber;
   final String? coverPath;
 
   const AudioTrack({
@@ -18,6 +19,7 @@ class AudioTrack {
     this.album,
     this.year,
     this.trackNumber,
+    this.discNumber,
     this.coverPath,
   });
 

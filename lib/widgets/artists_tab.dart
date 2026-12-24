@@ -4,18 +4,21 @@ import '../models/artist_catalog.dart';
 import '../models/audio_track.dart';
 import '../screens/artist_screen.dart';
 import '../services/audio_player_service.dart';
+import '../services/tag_editor.dart';
 
 /// Alphabetical index of artists.
 class ArtistsTab extends StatelessWidget {
   final AudioPlayerService audioService;
   final ValueNotifier<List<AudioTrack>> tracks;
   final ValueNotifier<bool> upgrading;
+  final TagEditor tagEditor;
 
   const ArtistsTab({
     super.key,
     required this.audioService,
     required this.tracks,
     required this.upgrading,
+    required this.tagEditor,
   });
 
   @override
@@ -92,6 +95,7 @@ class ArtistsTab extends StatelessWidget {
           audioService: audioService,
           tracks: tracks,
           upgrading: upgrading,
+          tagEditor: tagEditor,
         ),
       ),
     );

@@ -10,6 +10,7 @@ AudioTrack _track(
   String? album,
   int? year,
   int? number,
+  int? disc,
   String? cover,
 }) => AudioTrack(
   id: ++_nextId,
@@ -19,6 +20,7 @@ AudioTrack _track(
   album: album,
   year: year,
   trackNumber: number,
+  discNumber: disc,
   coverPath: cover,
 );
 
@@ -137,5 +139,16 @@ void main() {
       ['uno', 'dos'],
     );
     expect(tracksOfArtist(library, 'missing'), isEmpty);
+  });
+
+  test('orders an album by disc and then track', () {
+    final catalog = buildArtistCatalog([
+      _track('d2t1', artist: 'a', album: 'x', disc: 2, number: 1),
+      _track('d1t2', artist: 'a', album: 'x', disc: 1, number: 2),
+      // Files without a disc tag belong to the first one.
+      _track('d1t1', artist: 'a', album: 'x', number: 1),
+    ]);
+
+    expect(catalog.single.tracks.map((t) => t.title), ['d1t1', 'd1t2', 'd2t1']);
   });
 }

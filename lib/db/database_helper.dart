@@ -1,6 +1,7 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 import '../models/audio_track.dart';
+import '../models/tag_cleanup.dart';
 
 class DatabaseHelper {
   DatabaseHelper({this.path, this.factory});
@@ -24,7 +25,7 @@ class DatabaseHelper {
     return opener.openDatabase(
       file,
       options: OpenDatabaseOptions(
-        version: 2,
+        version: 3,
         onCreate: (db, version) async {
           await db.execute('''
             CREATE TABLE tracks (
@@ -36,8 +37,12 @@ class DatabaseHelper {
             )
           ''');
           await _addTagColumns(db);
+          await _addCorrectionColumns(db);
         },
-        onUpgrade: (db, oldVersion, newVersion) => _addTagColumns(db),
+        onUpgrade: (db, oldVersion, newVersion) async {
+          if (oldVersion < 2) await _addTagColumns(db);
+          await _addCorrectionColumns(db);
+        },
       ),
     );
   }
@@ -60,7 +65,48 @@ class DatabaseHelper {
     );
   }
 
+  Future<void> _addCorrectionColumns(Database db) async {
+    await db.execute('ALTER TABLE tracks ADD COLUMN disc_number INTEGER');
+    await db.execute('ALTER TABLE tracks ADD COLUMN source_title TEXT');
+
+    for (final row in await db.query('tracks')) {
+      final title = row['title'] as String;
+      final clean = cleanTag(title) ?? title;
+      await db.update(
+        'tracks',
+        {
+          'title': clean,
+          'source_title': clean,
+          'artist': cleanArtist(row['artist'] as String?),
+          'album': cleanTag(row['album'] as String?),
+        },
+        where: 'id = ?',
+        whereArgs: [row['id']],
+      );
+    }
+  }
+
   Future<List<AudioTrack>> getTracks() => _query();
+
+  /// Title the track had when imported, before any correction.
+  Future<String?> sourceTitle(int id) async {
+    final rows = await (await database).query(
+      'tracks',
+      columns: ['source_title'],
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    return rows.firstOrNull?['source_title'] as String?;
+  }
+
+  /// All or nothing, so an album is never left half corrected.
+  Future<void> updateTracks(Map<int, Map<String, Object?>> changes) async {
+    await (await database).transaction((db) async {
+      for (final MapEntry(key: id, value: values) in changes.entries) {
+        await db.update('tracks', values, where: 'id = ?', whereArgs: [id]);
+      }
+    });
+  }
 
   /// Tracks imported by version 1 that still need their tags and a copy.
   Future<List<AudioTrack>> pendingTracks() =>
@@ -118,6 +164,7 @@ class DatabaseHelper {
           album: row['album'] as String?,
           year: row['year'] as int?,
           trackNumber: row['track_number'] as int?,
+          discNumber: row['disc_number'] as int?,
           coverPath: row['cover_path'] as String?,
         ),
     ];

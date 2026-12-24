@@ -6,8 +6,10 @@ import 'package:path_provider/path_provider.dart';
 
 import '../db/database_helper.dart';
 import '../models/audio_track.dart';
+import '../models/tag_cleanup.dart';
 import 'audio_picker_service.dart';
 import 'track_storage.dart';
+import 'track_tags.dart';
 
 typedef ProgressCallback = void Function(int done, int total);
 
@@ -47,6 +49,30 @@ class LibraryService {
       );
 
   Future<List<AudioTrack>> getTracks() => _database.getTracks();
+
+  /// Corrections live only in the database; files are never written.
+  Future<void> applyTags(Map<int, Map<String, Object?>> changes) =>
+      _database.updateTracks(changes);
+
+  /// Reads the tags from the files again, undoing corrections. Returns how
+  /// many tracks were left as they are because their file is gone.
+  Future<int> restoreOriginalTags(List<AudioTrack> tracks) async {
+    final changes = <int, Map<String, Object?>>{};
+    var skipped = 0;
+    for (final track in tracks) {
+      if (!await File(track.filePath).exists()) {
+        skipped++;
+        continue;
+      }
+      final tags = await readTagsInBackground(track.filePath);
+      changes[track.id] = _tagColumns(
+        tags,
+        await _database.sourceTitle(track.id) ?? track.title,
+      );
+    }
+    await _database.updateTracks(changes);
+    return skipped;
+  }
 
   Future<ImportResult> importFiles(
     List<PickedAudioCandidate> candidates, {
@@ -174,16 +200,27 @@ class LibraryService {
     String path,
     String hash,
     String fallbackTitle,
-  ) => {
-    'title': stored.tags.title ?? fallbackTitle,
-    'file_path': path,
-    'duration_ms': stored.tags.durationMs,
-    'artist': stored.tags.artist,
-    'album': stored.tags.album,
-    'year': stored.tags.year,
-    'track_number': stored.tags.trackNumber,
-    'cover_path': stored.coverPath,
-    'content_hash': hash,
+  ) {
+    final title = cleanTag(fallbackTitle) ?? fallbackTitle;
+
+    return {
+      ..._tagColumns(stored.tags, title),
+      // Restaurar un archivo sin titulo necesita el nombre con que llego.
+      'source_title': title,
+      'file_path': path,
+      'duration_ms': stored.tags.durationMs,
+      'cover_path': stored.coverPath,
+      'content_hash': hash,
+    };
+  }
+
+  Map<String, Object?> _tagColumns(TrackTags tags, String fallbackTitle) => {
+    'title': tags.title ?? fallbackTitle,
+    'artist': tags.artist,
+    'album': tags.album,
+    'year': tags.year,
+    'track_number': tags.trackNumber,
+    'disc_number': tags.discNumber,
   };
 
   /// Removes the picker's throwaway copy. Anything outside the cache may be

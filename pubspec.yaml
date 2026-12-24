@@ -44,6 +44,7 @@ dependencies:
   crypto: ^3.0.8
   audio_service: ^0.18.19
   audio_session: ^0.2.4
+  http: ^1.7.0
 
 dev_dependencies:
   flutter_test:

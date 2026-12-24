@@ -3,6 +3,8 @@ import '../models/audio_track.dart';
 import '../services/audio_player_service.dart';
 import '../services/audio_picker_service.dart';
 import '../services/library_service.dart';
+import '../services/musicbrainz_client.dart';
+import '../services/tag_editor.dart';
 import '../widgets/artists_tab.dart';
 import '../widgets/player_bar.dart';
 import '../widgets/progress_banner.dart';
@@ -12,12 +14,14 @@ class HomeScreen extends StatefulWidget {
   final AudioPlayerService audioService;
   final LibraryService? library;
   final AudioPickerService? picker;
+  final MusicBrainzClient? musicBrainz;
 
   const HomeScreen({
     super.key,
     required this.audioService,
     this.library,
     this.picker,
+    this.musicBrainz,
   });
 
   @override
@@ -29,6 +33,12 @@ class _HomeScreenState extends State<HomeScreen> {
   late final AudioPickerService _pickerService =
       widget.picker ?? AudioPickerService();
   late final LibraryService _library = widget.library ?? LibraryService();
+
+  late final TagEditor _tagEditor = TagEditor(
+    library: _library,
+    musicBrainz: widget.musicBrainz ?? MusicBrainzClient.shared,
+    onChanged: _refreshTracks,
+  );
 
   // Upgrading moves files, so playback and import wait until it finishes.
   final ValueNotifier<bool> _upgrading = ValueNotifier(true);
@@ -161,6 +171,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     audioService: widget.audioService,
                     tracks: _tracks,
                     upgrading: _upgrading,
+                    tagEditor: _tagEditor,
                   ),
                 ],
               ),

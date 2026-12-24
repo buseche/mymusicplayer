@@ -3,15 +3,18 @@ import 'package:flutter/material.dart';
 import '../models/artist_catalog.dart';
 import '../models/audio_track.dart';
 import '../services/audio_player_service.dart';
+import '../services/tag_editor.dart';
+import '../widgets/album_menu.dart';
 import '../widgets/cover_image.dart';
 import '../widgets/player_bar.dart';
 
 /// Albums of one artist; playing from here queues only that artist.
-class ArtistScreen extends StatelessWidget {
+class ArtistScreen extends StatefulWidget {
   final String artistKey;
   final AudioPlayerService audioService;
   final ValueNotifier<List<AudioTrack>> tracks;
   final ValueNotifier<bool> upgrading;
+  final TagEditor tagEditor;
 
   const ArtistScreen({
     super.key,
@@ -19,16 +22,42 @@ class ArtistScreen extends StatelessWidget {
     required this.audioService,
     required this.tracks,
     required this.upgrading,
+    required this.tagEditor,
   });
+
+  @override
+  State<ArtistScreen> createState() => _ArtistScreenState();
+}
+
+class _ArtistScreenState extends State<ArtistScreen> {
+  late String _key = widget.artistKey;
+  Set<int> _shown = const {};
+
+  AudioPlayerService get audioService => widget.audioService;
+  ValueNotifier<List<AudioTrack>> get tracks => widget.tracks;
+  ValueNotifier<bool> get upgrading => widget.upgrading;
+
+  /// Correcting tags can rename the artist; the page follows its songs.
+  ArtistEntry? _artist() {
+    final catalog = buildArtistCatalog(tracks.value);
+    final artist =
+        catalog.where((entry) => entry.key == _key).firstOrNull ??
+        catalog
+            .where((entry) => entry.tracks.any((t) => _shown.contains(t.id)))
+            .firstOrNull;
+    if (artist != null) {
+      _key = artist.key;
+      _shown = {for (final track in artist.tracks) track.id};
+    }
+    return artist;
+  }
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge([tracks, upgrading, audioService.track]),
       builder: (context, _) {
-        final artist = buildArtistCatalog(
-          tracks.value,
-        ).where((entry) => entry.key == artistKey).firstOrNull;
+        final artist = _artist();
         final rows = artist == null ? const <Widget>[] : _rows(context, artist);
 
         return Scaffold(
@@ -48,7 +77,7 @@ class ArtistScreen extends StatelessWidget {
     // Posicion dentro de la cola del artista, que sigue el orden mostrado.
     var position = 0;
     for (final album in artist.albums) {
-      rows.add(_albumHeader(context, album));
+      rows.add(_albumHeader(context, artist, album));
       for (final track in album.tracks) {
         rows.add(_song(track, position++));
       }
@@ -56,7 +85,11 @@ class ArtistScreen extends StatelessWidget {
     return rows;
   }
 
-  Widget _albumHeader(BuildContext context, AlbumEntry album) {
+  Widget _albumHeader(
+    BuildContext context,
+    ArtistEntry artist,
+    AlbumEntry album,
+  ) {
     final textTheme = Theme.of(context).textTheme;
     final year = album.year;
 
@@ -81,6 +114,13 @@ class ArtistScreen extends StatelessWidget {
                 if (year != null) Text('$year', style: textTheme.bodySmall),
               ],
             ),
+          ),
+          AlbumMenu(
+            editor: widget.tagEditor,
+            artist: artist.key.isEmpty ? null : artist.name,
+            album: album,
+            // Durante la actualizacion las filas aun pueden cambiar.
+            enabled: !upgrading.value,
           ),
         ],
       ),
@@ -113,11 +153,12 @@ class ArtistScreen extends StatelessWidget {
   }
 
   void _play(int position) {
-    // La clave se copia para que la cola no retenga esta pantalla.
-    final key = artistKey;
+    // Se copian los datos para que la cola no retenga esta pantalla.
+    final key = _key;
+    final ids = _shown;
     audioService.playQueue(
       position,
-      select: (library) => tracksOfArtist(library, key),
+      select: (library) => tracksOfArtist(library, key, keeping: ids),
     );
   }
 }

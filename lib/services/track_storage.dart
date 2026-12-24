@@ -17,6 +17,9 @@ class StoredTrack {
 // Hashing, copying and parsing run in background isolates so that large
 // batches do not freeze the UI.
 
+Future<TrackTags> readTagsInBackground(String path) =>
+    Isolate.run(() => readTrackTags(File(path)));
+
 Future<String> hashFile(String path) => Isolate.run(() => _hash(path));
 
 /// Copies [source] to [destination] and reads its tags. The source is left

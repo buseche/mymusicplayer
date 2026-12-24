@@ -102,6 +102,7 @@ Uint8List mp3Bytes({
   String? album,
   String? year,
   String? track,
+  String? disc,
   bool cover = false,
   int seed = 0,
 }) {
@@ -112,6 +113,7 @@ Uint8List mp3Bytes({
     if (album != null) ..._text('TALB', album),
     if (year != null) ..._text('TYER', year),
     if (track != null) ..._text('TRCK', track),
+    if (disc != null) ..._text('TPOS', disc),
     if (cover)
       ..._frame('APIC', [
         0,
