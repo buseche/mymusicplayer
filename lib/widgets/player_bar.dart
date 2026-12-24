@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../models/audio_track.dart';
+import '../screens/now_playing_route.dart';
 import '../services/audio_player_service.dart';
 
 class PlayerBar extends StatelessWidget {
@@ -16,42 +17,53 @@ class PlayerBar extends StatelessWidget {
       // Material queda fuera de SafeArea para pintar tambien detras de la barra del sistema.
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: ValueListenableBuilder<AudioTrack?>(
-                  valueListenable: audioService.track,
-                  builder: (context, track, _) => _nowPlaying(context, track),
+        child: InkWell(
+          onTap: () => _openNowPlaying(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ValueListenableBuilder<AudioTrack?>(
+                    valueListenable: audioService.track,
+                    builder: (context, track, _) => _nowPlaying(context, track),
+                  ),
                 ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.skip_previous),
-                onPressed: audioService.previous,
-              ),
-              StreamBuilder<PlayerState>(
-                stream: audioService.playerStateStream,
-                builder: (context, snapshot) {
-                  final playing = snapshot.data?.playing ?? false;
-                  return IconButton(
-                    icon: Icon(
-                      playing ? Icons.pause_circle : Icons.play_circle,
-                    ),
-                    iconSize: 36,
-                    onPressed: audioService.togglePlayPause,
-                  );
-                },
-              ),
-              IconButton(
-                icon: const Icon(Icons.skip_next),
-                onPressed: audioService.next,
-              ),
-            ],
+                IconButton(
+                  icon: const Icon(Icons.skip_previous),
+                  onPressed: audioService.previous,
+                ),
+                StreamBuilder<PlayerState>(
+                  stream: audioService.playerStateStream,
+                  builder: (context, snapshot) {
+                    final playing = snapshot.data?.playing ?? false;
+                    return IconButton(
+                      icon: Icon(
+                        playing ? Icons.pause_circle : Icons.play_circle,
+                      ),
+                      iconSize: 36,
+                      onPressed: audioService.togglePlayPause,
+                    );
+                  },
+                ),
+                IconButton(
+                  icon: const Icon(Icons.skip_next),
+                  onPressed: audioService.next,
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  void _openNowPlaying(BuildContext context) {
+    // Un segundo toque durante la animacion abriria otra vista encima.
+    final onTop = ModalRoute.of(context)?.isCurrent ?? true;
+    if (!onTop || audioService.track.value == null) return;
+
+    Navigator.of(context).push(NowPlayingRoute(audioService));
   }
 
   Widget _nowPlaying(BuildContext context, AudioTrack? track) {

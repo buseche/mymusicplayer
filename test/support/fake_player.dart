@@ -7,6 +7,7 @@ class FakePlayer extends Fake implements AudioPlayer {
   final _processing = StreamController<ProcessingState>.broadcast(sync: true);
   final _states = StreamController<PlayerState>.broadcast(sync: true);
   final _events = StreamController<PlaybackEvent>.broadcast(sync: true);
+  final _positions = StreamController<Duration>.broadcast(sync: true);
 
   final loaded = <String>[];
   final missing = <String>{};
@@ -42,6 +43,14 @@ class FakePlayer extends Fake implements AudioPlayer {
     _processing.add(state);
     _states.add(PlayerState(playing, state));
     _events.add(PlaybackEvent(processingState: state));
+  }
+
+  @override
+  Stream<Duration> get positionStream => _positions.stream;
+
+  void advanceTo(Duration value) {
+    position = value;
+    _positions.add(value);
   }
 
   void finishLoads() {
