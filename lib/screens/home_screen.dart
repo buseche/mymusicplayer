@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import '../models/audio_track.dart';
 import '../services/audio_player_service.dart';
+import '../db/database_helper.dart';
+import '../services/audio_picker_service.dart';
 
 class HomeScreen extends StatefulWidget {
   final AudioPlayerService audioService;
@@ -13,13 +15,46 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // Por ahora una lista de ejemplo; después vendrá de SQLite.
   final List<AudioTrack> _tracks = [];
+  final AudioPickerService _pickerService = AudioPickerService();
 
   @override
   void initState() {
     super.initState();
+    _refreshTracks();
     widget.audioService.setPlaylist(_tracks);
+  }
+
+  Future<void> _refreshTracks() async {
+    final tracks = await DatabaseHelper.instance.getTracks();
+    if (!mounted) return;
+
+    setState(() {
+      _tracks
+        ..clear()
+        ..addAll(tracks);
+    });
+    widget.audioService.setPlaylist(_tracks);
+  }
+
+
+  Future<void> _importAudioFiles() async {
+    final picked = await _pickerService.pickAudioFiles();
+    if (picked.isEmpty) return;
+
+    final insertedCount = await DatabaseHelper.instance.insertTracks(picked);
+    await _refreshTracks();
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          insertedCount > 0
+              ? 'Se agregaron $insertedCount archivo(s) al índice.'
+              : 'Esos archivos ya estaban indexados.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -31,9 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             icon: const Icon(Icons.add),
             tooltip: 'Importar audio',
-            onPressed: () {
-              // Aquí irá el file_picker + inserción en SQLite
-            },
+            onPressed: _importAudioFiles,
           ),
         ],
       ),
