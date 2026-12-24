@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +5,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:mymusicplayer/models/audio_track.dart';
 import 'package:mymusicplayer/screens/home_screen.dart';
 import 'package:mymusicplayer/services/audio_player_service.dart';
+import 'package:sqflite/sqflite.dart';
 
 class _FakeAudioService extends Fake implements AudioPlayerService {
   @override
@@ -34,6 +34,7 @@ void main() {
   testWidgets('player bar stays above the system navigation bar', (
     tester,
   ) async {
+    databaseFactory = databaseFactorySqflitePlugin;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('com.tekartik.sqflite'),
       (call) async => switch (call.method) {

@@ -112,44 +112,48 @@ class _PlayerBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       elevation: 8,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: ValueListenableBuilder<int?>(
-                valueListenable: audioService.currentIndex,
-                builder: (context, _, __) {
-                  final title =
-                      audioService.currentTrack?.title ?? 'Sin reproducción';
-                  return Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+      // Material queda fuera de SafeArea para pintar tambien detras de la barra del sistema.
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: ValueListenableBuilder<int?>(
+                  valueListenable: audioService.currentIndex,
+                  builder: (context, _, __) {
+                    final title =
+                        audioService.currentTrack?.title ?? 'Sin reproducción';
+                    return Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    );
+                  },
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.skip_previous),
+                onPressed: audioService.previous,
+              ),
+              StreamBuilder<PlayerState>(
+                stream: audioService.playerStateStream,
+                builder: (context, snapshot) {
+                  final playing = snapshot.data?.playing ?? false;
+                  return IconButton(
+                    icon: Icon(playing ? Icons.pause_circle : Icons.play_circle),
+                    iconSize: 36,
+                    onPressed: audioService.togglePlayPause,
                   );
                 },
               ),
-            ),
-            IconButton(
-              icon: const Icon(Icons.skip_previous),
-              onPressed: audioService.previous,
-            ),
-            StreamBuilder<PlayerState>(
-              stream: audioService.playerStateStream,
-              builder: (context, snapshot) {
-                final playing = snapshot.data?.playing ?? false;
-                return IconButton(
-                  icon: Icon(playing ? Icons.pause_circle : Icons.play_circle),
-                  iconSize: 36,
-                  onPressed: audioService.togglePlayPause,
-                );
-              },
-            ),
-            IconButton(
-              icon: const Icon(Icons.skip_next),
-              onPressed: audioService.next,
-            ),
-          ],
+              IconButton(
+                icon: const Icon(Icons.skip_next),
+                onPressed: audioService.next,
+              ),
+            ],
+          ),
         ),
       ),
     );
