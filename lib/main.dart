@@ -1,39 +1,32 @@
 import 'package:flutter/material.dart';
 import 'services/audio_player_service.dart';
+import 'services/media_controls.dart';
 import 'screens/home_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MyMusicPlayerApp());
-}
-
-class MyMusicPlayerApp extends StatefulWidget {
-  const MyMusicPlayerApp({super.key});
-
-  @override
-  State<MyMusicPlayerApp> createState() => _MyMusicPlayerAppState();
-}
-
-class _MyMusicPlayerAppState extends State<MyMusicPlayerApp> {
-  // Instancia única viva mientras la app esté abierta.
-  final AudioPlayerService _audioService = AudioPlayerService();
-
-  @override
-  void dispose() {
-    _audioService.dispose();
-    super.dispose();
+  // Vive tanto como el motor de Flutter: el audio sigue aunque se cierre la
+  // pantalla, por eso ningun widget lo libera.
+  final audioService = AudioPlayerService();
+  try {
+    await startMediaControls(audioService);
+  } catch (error) {
+    debugPrint('Media controls unavailable: $error');
   }
+  runApp(MyMusicPlayerApp(audioService: audioService));
+}
+
+class MyMusicPlayerApp extends StatelessWidget {
+  final AudioPlayerService audioService;
+
+  const MyMusicPlayerApp({super.key, required this.audioService});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'MyMusicPlayer',
-      theme: ThemeData(
-        colorSchemeSeed: Colors.indigo,
-        useMaterial3: true,
-      ),
-      home: HomeScreen(audioService: _audioService),
-      
+      theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
+      home: HomeScreen(audioService: audioService),
     );
   }
 }
