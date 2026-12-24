@@ -1,17 +1,13 @@
-# mymusicplayer
+# MyMusicPlayer
 
-A new Flutter project.
+This project was born after my card was declined by a streaming platform. Since I didn't want to listen to music with ads, I decided to build my own music app for my personal .mp3 files.
 
-## Getting Started
+The app has everything: it is 100% offline, has no ads, and includes an online tag corrector (the only thing that goes online).
 
-This project is a starting point for a Flutter application.
+If you want to use it, download it and compile it. It's built with Flutter, and it uses less battery than your fancy music app.
 
-A few resources to get you started if this is your first Flutter project:
+If you want to modify it, go ahead: knowledge is meant to be shared.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## License
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+[MIT](LICENSE)
