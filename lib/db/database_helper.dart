@@ -115,6 +115,32 @@ class DatabaseHelper {
   Future<AudioTrack?> findByHash(String hash) async =>
       (await _query(where: 'content_hash = ?', args: [hash])).firstOrNull;
 
+  Future<AudioTrack?> findByPath(String filePath) async =>
+      (await _query(where: 'file_path = ?', args: [filePath])).firstOrNull;
+
+  /// Moves a row to [filePath], removing the row [dropping] that it replaces.
+  Future<void> repoint(int id, String filePath, {int? dropping}) async {
+    await (await database).transaction((db) async {
+      if (dropping != null) {
+        await db.delete('tracks', where: 'id = ?', whereArgs: [dropping]);
+      }
+      await db.update(
+        'tracks',
+        {'file_path': filePath},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    });
+  }
+
+  Future<void> deleteTracks(List<int> ids) async {
+    await (await database).transaction((db) async {
+      for (final id in ids) {
+        await db.delete('tracks', where: 'id = ?', whereArgs: [id]);
+      }
+    });
+  }
+
   Future<bool> isPathReferenced(String filePath) async =>
       (await _query(where: 'file_path = ?', args: [filePath])).isNotEmpty;
 
@@ -166,6 +192,7 @@ class DatabaseHelper {
           trackNumber: row['track_number'] as int?,
           discNumber: row['disc_number'] as int?,
           coverPath: row['cover_path'] as String?,
+          contentHash: row['content_hash'] as String?,
         ),
     ];
   }

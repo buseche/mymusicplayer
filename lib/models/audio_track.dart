@@ -9,6 +9,7 @@ class AudioTrack {
   final int? trackNumber;
   final int? discNumber;
   final String? coverPath;
+  final String? contentHash;
 
   const AudioTrack({
     required this.id,
@@ -21,6 +22,7 @@ class AudioTrack {
     this.trackNumber,
     this.discNumber,
     this.coverPath,
+    this.contentHash,
   });
 
   String get subtitle => [artist, album, year?.toString()].nonNulls.join(' · ');

@@ -34,6 +34,42 @@ void main() {
     expect(player.playing, isTrue);
   });
 
+  test('removing the current track stops playback', () async {
+    await service.playAt(1);
+
+    service.setPlaylist([_tracks[0], _tracks[2]]);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(service.currentTrack, isNull);
+    expect(service.track.value, isNull);
+    expect(player.playing, isFalse);
+  });
+
+  test('removing another track leaves the current one playing', () async {
+    await service.playAt(1);
+
+    service.setPlaylist([_tracks[1], _tracks[2]]);
+
+    expect(service.currentTrack?.id, 2);
+    expect(player.playing, isTrue);
+    expect(player.loaded, ['/2']);
+  });
+
+  test('reloads the current track when its file moves', () async {
+    await service.playAt(1);
+    player.position = const Duration(seconds: 30);
+
+    service.setPlaylist([
+      _tracks[0],
+      const AudioTrack(id: 2, title: 'two', filePath: '/moved'),
+    ]);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(player.loaded.last, '/moved');
+    expect(player.seeks.last, const Duration(seconds: 30));
+    expect(player.playing, isTrue);
+  });
+
   test('skips a missing file in the direction of travel', () async {
     player.missing.add('/2');
     await service.playAt(0);

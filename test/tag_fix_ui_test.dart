@@ -22,6 +22,9 @@ class _MemoryLibrary extends Fake implements LibraryService {
   Future<List<AudioTrack>> getTracks() async => tracks;
 
   @override
+  Future<void> syncWithDevice({ProgressCallback? onProgress}) async {}
+
+  @override
   Future<void> upgradePendingTracks({ProgressCallback? onProgress}) async {}
 
   @override

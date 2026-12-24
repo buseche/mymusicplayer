@@ -117,7 +117,13 @@ class MediaAudioHandler extends BaseAudioHandler with SeekHandler {
 
   void _publishItem() {
     final track = _player.currentTrack;
-    if (track == null) return;
+    if (track == null) {
+      if (_pendingItem == null) return;
+      _pendingItem = null;
+      _metadataTimer?.cancel();
+      mediaItem.add(null);
+      return;
+    }
 
     final item = _toMediaItem(track);
     if (_sameItem(item, _pendingItem)) return;

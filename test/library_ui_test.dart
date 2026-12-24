@@ -48,6 +48,9 @@ class _FakeLibrary extends Fake implements LibraryService {
   Future<List<AudioTrack>> getTracks() async => tracks;
 
   @override
+  Future<void> syncWithDevice({ProgressCallback? onProgress}) async {}
+
+  @override
   Future<void> upgradePendingTracks({ProgressCallback? onProgress}) {
     report = onProgress;
     return upgrade.future;

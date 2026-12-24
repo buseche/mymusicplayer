@@ -47,6 +47,17 @@ void main() {
 
   PlaybackState state() => handler.playbackState.value;
 
+  test('clears the notification when the track is removed', () async {
+    await service.playAt(0);
+    await settle();
+
+    service.setPlaylist(const []);
+    await settle();
+
+    expect(handler.mediaItem.value, isNull);
+    expect(state().processingState, AudioProcessingState.idle);
+  });
+
   test('publishes nothing to control before a track is chosen', () async {
     await settle();
 

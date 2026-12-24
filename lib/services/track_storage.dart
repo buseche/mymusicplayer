@@ -6,7 +6,7 @@ import 'package:path/path.dart' as p;
 
 import 'track_tags.dart';
 
-/// Result of copying a track into the library.
+/// What was read from a track when it entered the library.
 class StoredTrack {
   final TrackTags tags;
   final String? coverPath;
@@ -21,6 +21,16 @@ Future<TrackTags> readTagsInBackground(String path) =>
     Isolate.run(() => readTrackTags(File(path)));
 
 Future<String> hashFile(String path) => Isolate.run(() => _hash(path));
+
+/// Reads the tags of a file indexed where it is and keeps its cover.
+Future<StoredTrack> indexTrack({
+  required String path,
+  required String hash,
+  required String coversDirectory,
+}) => Isolate.run(() {
+  final tags = readTrackTags(File(path));
+  return StoredTrack(tags, _saveCover(tags, coversDirectory, hash));
+});
 
 /// Copies [source] to [destination] and reads its tags. The source is left
 /// untouched; the caller removes it once the database points at the copy.

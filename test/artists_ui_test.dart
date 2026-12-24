@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mymusicplayer/models/audio_track.dart';
 import 'package:mymusicplayer/screens/home_screen.dart';
-import 'package:mymusicplayer/services/audio_picker_service.dart';
+import 'package:mymusicplayer/models/picked_audio.dart';
 import 'package:mymusicplayer/services/audio_player_service.dart';
+import 'package:mymusicplayer/services/device_media.dart';
 import 'package:mymusicplayer/services/library_service.dart';
 import 'package:mymusicplayer/widgets/track_tile.dart';
 
+import 'support/fake_media.dart';
 import 'support/fake_player.dart';
 
 class _FakeLibrary extends Fake implements LibraryService {
@@ -22,6 +24,9 @@ class _FakeLibrary extends Fake implements LibraryService {
   Future<List<AudioTrack>> getTracks() async => tracks;
 
   @override
+  Future<void> syncWithDevice({ProgressCallback? onProgress}) async {}
+
+  @override
   Future<void> upgradePendingTracks({ProgressCallback? onProgress}) async {}
 
   @override
@@ -33,15 +38,6 @@ class _FakeLibrary extends Fake implements LibraryService {
     tracks = [...incoming, ...tracks];
     return ImportResult(added: incoming.length);
   }
-}
-
-class _FakePicker extends Fake implements AudioPickerService {
-  @override
-  Future<List<PickedAudioCandidate>> pickAudioFiles({
-    void Function()? onPreparing,
-  }) async => const [
-    PickedAudioCandidate(title: 'x', filePath: '/x', createdAtMs: 0),
-  ];
 }
 
 const _tracks = [
@@ -80,7 +76,10 @@ void main() {
         home: HomeScreen(
           audioService: service,
           library: library,
-          picker: _FakePicker(),
+          media: FakeMedia()
+            ..files = const [
+              DeviceAudio(path: '/s/Music/x.mp3', size: 1, isMusic: true),
+            ],
         ),
       ),
     );
@@ -182,7 +181,9 @@ void main() {
       await tester.pump();
     }
 
-    await tapWhileImporting(find.byIcon(Icons.add));
+    await tap(tester, find.byIcon(Icons.add));
+    await tap(tester, find.text('Music'));
+    await tapWhileImporting(find.byType(FilledButton));
     await tapWhileImporting(find.text('Artistas'));
     await tapWhileImporting(find.text('Ana'));
     await tapWhileImporting(tile('Segunda'));

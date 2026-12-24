@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mymusicplayer/db/database_helper.dart';
-import 'package:mymusicplayer/services/audio_picker_service.dart';
+import 'package:mymusicplayer/models/picked_audio.dart';
 import 'package:mymusicplayer/services/library_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

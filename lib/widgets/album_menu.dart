@@ -82,7 +82,7 @@ class AlbumMenu extends StatelessWidget {
       final skipped = await editor.restore(songs);
       message = skipped == 0
           ? 'Etiquetas restauradas.'
-          : 'No se encontró el archivo de $skipped canción(es).';
+          : 'No se pudo leer el archivo de $skipped canción(es).';
     } catch (error) {
       debugPrint('Restore failed: $error');
       message = 'No se pudieron restaurar las etiquetas.';

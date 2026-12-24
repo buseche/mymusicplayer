@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../models/audio_folder.dart';
 import '../models/audio_track.dart';
+import '../models/picked_audio.dart';
 import '../services/audio_player_service.dart';
-import '../services/audio_picker_service.dart';
+import '../services/device_media.dart';
 import '../services/library_service.dart';
 import '../services/musicbrainz_client.dart';
 import '../services/tag_editor.dart';
@@ -9,19 +11,20 @@ import '../widgets/artists_tab.dart';
 import '../widgets/player_bar.dart';
 import '../widgets/progress_banner.dart';
 import '../widgets/songs_tab.dart';
+import 'folder_picker_screen.dart';
 import 'search_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final AudioPlayerService audioService;
   final LibraryService? library;
-  final AudioPickerService? picker;
+  final DeviceMedia? media;
   final MusicBrainzClient? musicBrainz;
 
   const HomeScreen({
     super.key,
     required this.audioService,
     this.library,
-    this.picker,
+    this.media,
     this.musicBrainz,
   });
 
@@ -31,9 +34,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final ValueNotifier<List<AudioTrack>> _tracks = ValueNotifier(const []);
-  late final AudioPickerService _pickerService =
-      widget.picker ?? AudioPickerService();
-  late final LibraryService _library = widget.library ?? LibraryService();
+  late final DeviceMedia _media = widget.media ?? DeviceMedia();
+  late final LibraryService _library =
+      widget.library ?? LibraryService(media: _media);
 
   late final TagEditor _tagEditor = TagEditor(
     library: _library,
@@ -41,7 +44,7 @@ class _HomeScreenState extends State<HomeScreen> {
     onChanged: _refreshTracks,
   );
 
-  // Upgrading moves files, so playback and import wait until it finishes.
+  // Upgrading and migrating move files, so playback and import wait.
   final ValueNotifier<bool> _upgrading = ValueNotifier(true);
   bool _importing = false;
   ProgressBanner? _progress;
@@ -60,15 +63,26 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _startUp() async {
-    try {
+    await _maintain(() async {
       await _refreshTracks(updatePlaylist: false);
       await _library.upgradePendingTracks(
         onProgress: (done, total) =>
             _showProgress('Actualizando biblioteca', done, total),
       );
+    });
+    await _maintain(() => _library.syncWithDevice(onProgress: _showMigration));
+    await _finishMaintenance();
+  }
+
+  Future<void> _maintain(Future<void> Function() step) async {
+    try {
+      await step();
     } catch (error) {
-      debugPrint('Library upgrade failed: $error');
+      debugPrint('Library maintenance failed: $error');
     }
+  }
+
+  Future<void> _finishMaintenance() async {
     if (!mounted) return;
     setState(() {
       _upgrading.value = false;
@@ -76,6 +90,9 @@ class _HomeScreenState extends State<HomeScreen> {
     });
     await _refreshTracks();
   }
+
+  void _showMigration(int done, int total) =>
+      _showProgress('Liberando espacio', done, total);
 
   Future<void> _refreshTracks({bool updatePlaylist = true}) async {
     final tracks = await _library.getTracks();
@@ -97,17 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _importing = true);
     String? message;
     try {
-      final picked = await _pickerService.pickAudioFiles(
-        onPreparing: () => _showProgress('Preparando archivos'),
-      );
-      if (picked.isNotEmpty) {
-        final result = await _library.importFiles(
-          picked,
-          onProgress: (done, total) => _showProgress('Importando', done, total),
-        );
-        await _refreshTracks();
-        message = _describe(result);
-      }
+      if (await _ensureAccess()) message = await _chooseAndImport();
     } catch (error) {
       debugPrint('Import failed: $error');
       message = 'No se pudieron importar los archivos.';
@@ -118,11 +125,58 @@ class _HomeScreenState extends State<HomeScreen> {
       _importing = false;
       _progress = null;
     });
-    if (message != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+    if (message != null) _notify(message);
+  }
+
+  Future<bool> _ensureAccess() async {
+    if (await _media.hasPermission()) return true;
+
+    final access = await _media.requestPermission();
+    if (!mounted) return false;
+    if (access != AudioAccess.granted) {
+      _notify(
+        'Se necesita permiso para leer tu música.',
+        action: access == AudioAccess.blocked
+            ? SnackBarAction(label: 'Ajustes', onPressed: _media.openSettings)
+            : null,
+      );
+      return false;
     }
+
+    // Con el permiso recien dado las copias antiguas ya se pueden sustituir.
+    setState(() => _upgrading.value = true);
+    await _maintain(
+      () => _library.migratePrivateCopies(onProgress: _showMigration),
+    );
+    await _finishMaintenance();
+    return mounted;
+  }
+
+  Future<String?> _chooseAndImport() async {
+    final folders = groupByFolder(await _media.audioFiles());
+    if (!mounted) return null;
+    if (folders.isEmpty) return 'No se encontró música en el dispositivo.';
+
+    final paths = await Navigator.of(context).push(
+      MaterialPageRoute<List<String>>(
+        builder: (_) => FolderPickerScreen(folders: folders),
+      ),
+    );
+    if (paths == null || !mounted) return null;
+
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final result = await _library.importFiles([
+      for (final path in paths)
+        PickedAudioCandidate.fromPath(path, createdAtMs: now),
+    ], onProgress: (done, total) => _showProgress('Importando', done, total));
+    await _refreshTracks();
+    return _describe(result);
+  }
+
+  void _notify(String message, {SnackBarAction? action}) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message), action: action));
   }
 
   String _describe(ImportResult result) {

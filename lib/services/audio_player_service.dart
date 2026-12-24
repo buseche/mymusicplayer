@@ -58,11 +58,20 @@ class AudioPlayerService {
 
   /// Replaces the library; the queue is rebuilt the same way it was chosen.
   void setPlaylist(List<AudioTrack> tracks) {
+    final current = currentTrack;
     _library = List.unmodifiable(tracks);
     final queue = List<AudioTrack>.unmodifiable(_queueSelector(_library));
     final index = remapIndex(_playlist, currentIndex.value, queue);
     _playlist = queue;
     _select(index);
+
+    if (current == null) return;
+    if (index == null) {
+      _unload();
+    } else if (queue[index].filePath != current.filePath &&
+        (_loaded || isLoading.value)) {
+      unawaited(_reload(index));
+    }
   }
 
   /// Makes what [select] returns the queue and plays its track at [index].
@@ -173,6 +182,25 @@ class AudioPlayerService {
 
     isLoading.value = false;
     await pause();
+  }
+
+  /// The track being played left the library.
+  void _unload() {
+    _request++;
+    _loaded = false;
+    isLoading.value = false;
+    unawaited(pause());
+  }
+
+  /// The file of the current track moved; carries on where it was.
+  Future<void> _reload(int index) async {
+    final position = _player.position;
+    final resume = _player.playing;
+    final loading = _load(index, step: 1);
+    final request = _request;
+    _wantsToPlay = resume;
+    await loading;
+    if (request == _request) await seek(position);
   }
 
   void _select(int? index) {

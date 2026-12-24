@@ -27,6 +27,15 @@ void main() {
     expect(activity, contains('AudioServiceActivity()'));
   });
 
+  test('manifest asks to read the music in place', () {
+    final manifest = _read('AndroidManifest.xml');
+
+    expect(manifest, contains('android.permission.READ_MEDIA_AUDIO'));
+    expect(manifest, contains('android.permission.READ_EXTERNAL_STORAGE'));
+    expect(manifest, contains('android:maxSdkVersion="32"'));
+    expect(manifest, contains('android:requestLegacyExternalStorage="true"'));
+  });
+
   test('notification icons survive resource shrinking', () {
     final keep = _read('res/raw/keep.xml');
 
