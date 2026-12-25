@@ -13,7 +13,7 @@ Future<void> startMediaControls(AudioPlayerService player) async {
   await AudioService.init(
     builder: () => MediaAudioHandler(player),
     config: const AudioServiceConfig(
-      androidNotificationChannelId: 'com.example.mymusicplayer.playback',
+      androidNotificationChannelId: 'net.bucketcode.mymusicplayer.playback',
       androidNotificationChannelName: 'Reproducción',
       androidNotificationIcon: 'drawable/ic_notification',
       // Android 12+ puede negar el reinicio del servicio en segundo plano

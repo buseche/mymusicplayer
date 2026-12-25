@@ -1,4 +1,4 @@
-package com.example.mymusicplayer
+package net.bucketcode.mymusicplayer
 
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine

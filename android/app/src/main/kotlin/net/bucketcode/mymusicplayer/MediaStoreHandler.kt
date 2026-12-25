@@ -1,4 +1,4 @@
-package com.example.mymusicplayer
+package net.bucketcode.mymusicplayer
 
 import android.content.Context
 import android.os.Build

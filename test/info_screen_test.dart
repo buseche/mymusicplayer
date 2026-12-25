@@ -43,13 +43,14 @@ void main() {
   testWidgets('opens the donation and website links', (tester) async {
     await pumpInfo(tester, const Locale('es'));
 
-    for (final label in ['Donar', 'www.bucketcode.net']) {
+    for (final label in ['Donar', 'Star en GitHub', 'www.bucketcode.net']) {
       await tester.ensureVisible(find.text(label));
       await tester.tap(find.text(label));
     }
 
     expect(opened.map((uri) => '$uri'), [
       'https://paypal.me/BryanUseche',
+      'https://github.com/buseche/mymusicplayer',
       'https://www.bucketcode.net',
     ]);
   });

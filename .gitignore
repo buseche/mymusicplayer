@@ -43,3 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Estado local de herramientas y bases de datos sueltas
+/hooks/
+*.sqlite

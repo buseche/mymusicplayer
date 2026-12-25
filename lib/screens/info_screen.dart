@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 typedef LinkOpener = Future<bool> Function(Uri uri);
 
 final _donation = Uri.parse('https://paypal.me/BryanUseche');
+final _repository = Uri.parse('https://github.com/buseche/mymusicplayer');
 final _website = Uri.parse('https://www.bucketcode.net');
 
 class _InfoTexts {
@@ -12,6 +13,7 @@ class _InfoTexts {
   final String request;
   final String project;
   final String donate;
+  final String star;
   final String linkError;
 
   const _InfoTexts({
@@ -20,6 +22,7 @@ class _InfoTexts {
     required this.request,
     required this.project,
     required this.donate,
+    required this.star,
     required this.linkError,
   });
 }
@@ -37,6 +40,7 @@ const _spanish = _InfoTexts(
       'que sea ayudará a que siga creando más apps de este estilo.',
   project: 'Y si quieres un proyecto personal, ve a:',
   donate: 'Donar',
+  star: 'Star en GitHub',
   linkError: 'No se pudo abrir el enlace',
 );
 
@@ -52,6 +56,7 @@ const _english = _InfoTexts(
       'link—any amount will help me keep creating more apps like this.',
   project: "And if you're looking for a personal project, check out:",
   donate: 'Donate',
+  star: 'Star on GitHub',
   linkError: 'Could not open the link',
 );
 
@@ -96,6 +101,12 @@ class InfoScreen extends StatelessWidget {
               icon: const Icon(Icons.favorite),
               label: Text(texts.donate),
               onPressed: () => _open(context, _donation, texts.linkError),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.star_border),
+              label: Text(texts.star),
+              onPressed: () => _open(context, _repository, texts.linkError),
             ),
             const SizedBox(height: 32),
             Text(texts.project),

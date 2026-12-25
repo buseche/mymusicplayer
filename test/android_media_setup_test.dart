@@ -22,7 +22,7 @@ void main() {
   });
 
   test('the activity shares the engine with the service', () {
-    final activity = _read('kotlin/com/example/mymusicplayer/MainActivity.kt');
+    final activity = _read('kotlin/net/bucketcode/mymusicplayer/MainActivity.kt');
 
     expect(activity, contains('AudioServiceActivity()'));
   });
